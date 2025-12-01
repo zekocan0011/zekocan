@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Beni Seviyor Musun? — Kutlama</title>
+  <style>
+    :root{--bg:#0f1221;--card:#121422;--accent:#ff4d6d;--muted:#9aa0b4}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,var(--bg),#07070b);color:#eef}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:32px}
+    .card{width:min(520px,92vw);background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.06));border-radius:14px;padding:28px;text-align:center;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+    h1{margin:0 0 8px;font-size:26px;color:var(--accent)}
+    p{margin:0 0 18px;color:var(--muted)}
+    .btns{display:flex;gap:14px;justify-content:center;margin-top:8px;position:relative;min-height:62px}
+    button{appearance:none;border:0;padding:12px 20px;border-radius:10px;font-size:16px;cursor:pointer;font-weight:600}
+    .evet{background:linear-gradient(90deg,#ff6b8a,#ff3d6e);color:white;box-shadow:0 6px 18px rgba(255,80,120,0.18)}
+    .hayir{background:#2b3350;color:#fff;position:absolute;right:calc(50% - 72px);top:0;transform:translateX(40px);transition:transform 220ms ease}
+
+    /* heart styles */
+    .heart{position:fixed;pointer-events:none;width:30px;height:30px;transform-origin:center;will-change:transform,opacity;z-index:9999}
+    @keyframes heartUp{0%{transform:translateY(0) scale(0.9) rotate(-10deg);opacity:1}100%{transform:translateY(-220px) scale(1.4) rotate(8deg);opacity:0}}
+
+    .conf{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:9998}
+
+    .hint{margin-top:14px;color:#97a0bf;font-size:13px}
+    .logo{font-size:12px;color:#98a6c9;margin-bottom:10px}
+
+    /* overlay message */
+    .overlay{
+      position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10000;opacity:0;transform:scale(0.98);
+      transition:opacity 420ms cubic-bezier(.2,.8,.2,1), transform 420ms cubic-bezier(.2,.8,.2,1);
+    }
+    .overlay.show{opacity:1;transform:scale(1)}
+    .overlay h2{font-size:48px;color:#fff;text-align:center;margin:0;padding:12px 22px;background:linear-gradient(90deg,#ff6b8a,#ff3d6e);border-radius:14px;box-shadow:0 20px 60px rgba(255,80,120,0.14)}
+
+    /* full-screen heart background (subtle) */
+    .bg-hearts{position:fixed;inset:0;z-index:9990;pointer-events:none;mix-blend-mode:screen}
+
+    button:focus{outline:3px solid rgba(255,77,109,0.15)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="dialog" aria-labelledby="q">
+      <div class="logo">Sevgi Testi</div>
+      <h1 id="q">Beni seviyor musun?</h1>
+      <!-- Açıklama kaldırıldı isteğe göre temiz bir görünüm -->
+      <div class="btns" id="btns">
+        <button class="evet" id="evet">Evet 💖</button>
+        <button class="hayir" id="hayir">Hayır</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-hearts" id="bgHearts"></div>
+  <div class="overlay" id="overlay"><h2 id="overlayText">Ben de seni seviyorum</h2></div>
+
+  <script>
+    const evetBtn = document.getElementById('evet');
+    const hayirBtn = document.getElementById('hayir');
+    const btns = document.getElementById('btns');
+    const q = document.getElementById('q');
+    const overlay = document.getElementById('overlay');
+    const bgHearts = document.getElementById('bgHearts');
+
+    function getBounds(){
+      const rect = btns.getBoundingClientRect();
+      return {x: rect.left, y: rect.top, w: rect.width, h: rect.height};
+    }
+
+    function moveHayir() {
+      const bounds = getBounds();
+      const btnW = hayirBtn.offsetWidth;
+      const btnH = hayirBtn.offsetHeight;
+      const padding = 6;
+      const minX = padding;
+      const maxX = bounds.w - btnW - padding;
+      const minY = 0;
+      const maxY = bounds.h - btnH - padding;
+      const nx = Math.floor(Math.random() * (maxX - minX + 1)) + minX;
+      const ny = Math.floor(Math.random() * (maxY - minY + 1)) + minY;
+      hayirBtn.style.transition = 'transform 260ms cubic-bezier(.2,.9,.2,1)';
+      hayirBtn.style.transform = `translate(${nx - (bounds.w/2 - 72)}px, ${ny}px)`;
+    }
+
+    hayirBtn.addEventListener('mousemove', ()=>{ moveHayir(); });
+    hayirBtn.addEventListener('focus', ()=>{ moveHayir(); });
+    hayirBtn.addEventListener('mousedown', (e)=>{ e.preventDefault(); moveHayir(); });
+    document.addEventListener('keydown', (e)=>{ if(e.key.toLowerCase() === 'h') moveHayir(); });
+
+    // Kalp üretimi
+    function createHeart(x,y,size=24,duration=1600,delay=0){
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.innerHTML = '❤';
+      heart.style.left = (x - size/2) + 'px';
+      heart.style.top = (y - size/2) + 'px';
+      heart.style.fontSize = size + 'px';
+      heart.style.opacity = '1';
+      heart.style.transition = `transform ${duration}ms cubic-bezier(.2,.8,.2,1), opacity ${duration}ms linear`;
+      document.body.appendChild(heart);
+      setTimeout(()=>{
+        heart.style.transform = `translateY(-${120 + Math.random()*240}px) scale(${1.1 + Math.random()*0.8}) rotate(${(Math.random()*60)-30}deg)`;
+        heart.style.opacity = '0';
+      }, delay);
+      setTimeout(()=> heart.remove(), duration + delay + 80);
+    }
+
+    // Çok sayıda kalp ekrana doldurmak için kullanacağız
+    function fillWithHearts(){
+      const W = window.innerWidth, H = window.innerHeight;
+      const total = 450; // ekranı kaplamaya yakın yoğunluk
+      for(let i=0;i<total;i++){
+        const x = Math.random()*W;
+        const y = Math.random()*H;
+        const size = 10 + Math.random()*36;
+        const dur = 1200 + Math.random()*1200;
+        const delay = Math.random()*800;
+        createHeart(x,y,size,dur,delay);
+      }
+      // ayrıca arkaplan için daha yavaş, büyük kalpler
+      for(let i=0;i<60;i++){
+        const el = document.createElement('div');
+        el.className = 'heart';
+        const s = 60 + Math.random()*120;
+        el.style.left = (Math.random()*W) + 'px';
+        el.style.top = (Math.random()*H) + 'px';
+        el.style.fontSize = s + 'px';
+        el.style.opacity = '0.07';
+        el.style.transform = `translateY(${20 + Math.random()*40}px)`;
+        bgHearts.appendChild(el);
+      }
+    }
+
+    // Konfeti geniş patlama
+    function popConfetti(x,y, count=120){
+      for(let i=0;i<count;i++){
+        const c = document.createElement('div');
+        c.className = 'conf';
+        c.style.left = x + 'px';
+        c.style.top = y + 'px';
+        const s = 6 + Math.random()*10;
+        c.style.width = s + 'px'; c.style.height = s + 'px';
+        const colors = ['#ff6b8a','#ffd166','#6be7c7','#9ad0ff','#d6a4ff','#ffe08a'];
+        c.style.background = colors[Math.floor(Math.random()*colors.length)];
+        document.body.appendChild(c);
+        const angle = Math.random()*Math.PI*2;
+        const speed = 120 + Math.random()*420;
+        const vx = Math.cos(angle)*speed; const vy = Math.sin(angle)*speed;
+        const life = 900 + Math.random()*900;
+        c.animate([
+          { transform: 'translate(0px,0px) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${vx}px, ${vy}px) rotate(${Math.random()*720}deg)`, opacity: 0 }
+        ], { duration: life, easing: 'cubic-bezier(.2,.6,.2,1)' });
+        setTimeout(()=>{ c.remove(); }, life+60);
+      }
+    }
+
+    // Evet'e basılınca davranış
+    evetBtn.addEventListener('click', (e)=>{
+      // tek seferlik
+      evetBtn.disabled = true;
+      evetBtn.style.opacity = 0.9;
+      // hayır butonunu gizle
+      hayirBtn.style.display = 'none';
+
+      // Metni değiştir
+      q.textContent = 'Ben de seni seviyorum';
+
+      // Büyük konfeti
+      const r = evetBtn.getBoundingClientRect();
+      const cx = r.left + r.width/2;
+      const cy = r.top + r.height/2;
+      popConfetti(cx, cy, 160);
+
+      // Ekranı kalplerle doldur
+      fillWithHearts();
+
+      // Overlay göster
+      setTimeout(()=>{ overlay.classList.add('show'); }, 180);
+
+      // ekstra kalp yağmuru: bir süre boyunca üret
+      let bursts = 0;
+      const interval = setInterval(()=>{
+        const W = window.innerWidth, H = window.innerHeight;
+        for(let i=0;i<40;i++){
+          const x = Math.random()*W;
+          const y = H - 40 + Math.random()*40;
+          const sz = 12 + Math.random()*32;
+          createHeart(x,y,sz,1400, Math.random()*400);
+        }
+        bursts++;
+        if(bursts > 18) clearInterval(interval);
+      }, 160);
+
+      // büyük başlık metnini kullanıcıya göster (aletli)
+      const bigText = document.getElementById('overlayText');
+      bigText.textContent = 'BEN DE SENİ SEVİYORUM ❤';
+
+      // ekran doldurma tamamlandığında (opsiyonel) bir ses çalınabilir — tarayıcı izinleri gerektirir
+    });
+
+    // Reset hayır buton konumu on resize
+    window.addEventListener('resize', ()=>{ hayirBtn.style.transform = 'translateX(40px)'; });
+    window.addEventListener('load', ()=>{ setTimeout(()=> moveHayir(), 250); });
+  </script>
+</body>
+</html>
